@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Timer Romântico "Nós" 💕</title>
+  <style>
+    :root{
+      --bg1:#FFF5F8;
+      --bg2:#FFF0FB;
+      --accent1:#FF9BB3;
+      --accent2:#B79CFF;
+      --soft:#FDF6FB;
+      --text:#3b2b2b;
+      --glass: rgba(255,255,255,0.6);
+      --shadow: 0 8px 24px rgba(98,66,110,0.08);
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(135deg,var(--bg1),var(--bg2));color:var(--text)}
+    .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:36px}
+    .card{
+      width:100%;max-width:920px;background:linear-gradient(180deg, rgba(255,255,255,0.85), rgba(255,255,255,0.75));border-radius:18px;padding:28px;box-shadow:var(--shadow);position:relative;overflow:hidden;
+    }
+    /* floating hearts */
+    .hearts{pointer-events:none;position:absolute;inset:0}
+    .hearts i{position:absolute;left:50%;top:60%;width:18px;height:18px;border-radius:50%;transform:translate(-50%,-50%) rotate(45deg);background:linear-gradient(180deg,var(--accent1),var(--accent2));opacity:0.9}
+    .hearts i::before,.hearts i::after{content:'';position:absolute;width:18px;height:18px;border-radius:50%;background:inherit}
+    .hearts i::before{top:-9px}
+    .hearts i::after{left:-9px}
+    /* multiple hearts with animation (generative with JS) */
+
+    header{display:flex;align-items:center;gap:16px;margin-bottom:10px}
+    header .title{font-size:20px;font-weight:700}
+    header .subtitle{font-size:13px;opacity:0.85}
+
+    .timer-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
+    .unit{background:var(--soft);backdrop-filter: blur(6px);border-radius:12px;padding:12px;text-align:center;box-shadow:0 6px 18px rgba(66,33,66,0.06)}
+    .unit .num{font-size:20px;font-weight:800}
+    .unit .label{font-size:12px;margin-top:6px;opacity:0.75}
+
+    .phrase{margin-top:18px;padding:14px;border-radius:12px;background:linear-gradient(90deg,rgba(255,255,255,0.5),rgba(250,240,255,0.6));font-size:16px;text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,0.6)}
+
+    .meta{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:18px}
+    .small{font-size:13px;color:rgba(0,0,0,0.6)}
+    .controls{display:flex;gap:8px}
+    button{background:linear-gradient(90deg,var(--accent1),var(--accent2));border:0;color:white;padding:8px 12px;border-radius:10px;font-weight:600;cursor:pointer}
+    button.ghost{background:transparent;border:1px solid rgba(0,0,0,0.06);color:var(--text)}
+
+    @media (max-width:720px){
+      .timer-grid{grid-template-columns:repeat(2,1fr)}
+      header{flex-direction:column;align-items:flex-start}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" role="region" aria-label="Timer romântico">
+      <div class="hearts" id="hearts"></div>
+      <header>
+        <div>
+          <div class="title">Nós 💕</div>
+          <div class="subtitle">Contando cada segundo desde 01/08/2025</div>
+        </div>
+        <div style="margin-left:auto;text-align:right">
+          <div class="small">Criado com carinho</div>
+          <div class="small">Tema: Fofo • Responsivo</div>
+        </div>
+      </header>
+
+      <main>
+        <div class="timer-grid" id="timerGrid">
+          <div class="unit"><div class="num" id="years">0</div><div class="label">Anos</div></div>
+          <div class="unit"><div class="num" id="months">0</div><div class="label">Meses</div></div>
+          <div class="unit"><div class="num" id="weeks">0</div><div class="label">Semanas</div></div>
+          <div class="unit"><div class="num" id="days">0</div><div class="label">Dias</div></div>
+
+          <div class="unit"><div class="num" id="hours">0</div><div class="label">Horas</div></div>
+          <div class="unit"><div class="num" id="minutes">0</div><div class="label">Minutos</div></div>
+          <div class="unit"><div class="num" id="seconds">0</div><div class="label">Segundos</div></div>
+          <div class="unit"><div class="num" id="totalDays">0</div><div class="label">Dias totais</div></div>
+        </div>
+
+        <div class="phrase" id="phrase">Carregando frases lindas... 🌸</div>
+
+        <div class="meta">
+          <div class="small">Start: <strong>01/08/2025</strong></div>
+          <div class="controls">
+            <button id="copyBtn">Copiar frase</button>
+            <button class="ghost" id="editPhrases">Editar frases</button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // ====== CONFIG ======
+    const START_ISO = '2025-08-01T00:00:00-03:00'; // data inicial (fuso America/Sao_Paulo)
+    const PHRASES = [
+      'Te amo mais do que ontem e menos do que amanhã. 💖',
+      'Você é meu lugar favorito. 🏡💕',
+      'Cada segundo ao seu lado vale uma vida inteira de felicidade.',
+      'Obrigada por existir e me escolher todos os dias. 🌷',
+      'Seu sorriso é meu combustível. 😍',
+      'Com você aprendi o significado de lar: é seu abraço.',
+      'Amar você é minha atividade favorita. ✨',
+      'Você é importante pra mim — hoje e sempre. 💞'
+    ];
+    const PHRASE_INTERVAL = 6000; // ms para mudar a frase
+
+    // ====== ELEMENTS ======
+    const el = {
+      years: document.getElementById('years'),
+      months: document.getElementById('months'),
+      weeks: document.getElementById('weeks'),
+      days: document.getElementById('days'),
+      hours: document.getElementById('hours'),
+      minutes: document.getElementById('minutes'),
+      seconds: document.getElementById('seconds'),
+      totalDays: document.getElementById('totalDays'),
+      phrase: document.getElementById('phrase'),
+      hearts: document.getElementById('hearts'),
+      copyBtn: document.getElementById('copyBtn'),
+      editPhrases: document.getElementById('editPhrases')
+    };
+
+    // ====== HEARTS GENERATOR ======
+    function makeHearts(count=12){
+      el.hearts.innerHTML='';
+      for(let i=0;i<count;i++){
+        const h=document.createElement('i');
+        const left=Math.random()*100;
+        const top=(30+Math.random()*70);
+        const scale=0.6+Math.random()*1.4;
+        const dur=6+Math.random()*8;
+        h.style.left=left+'%';
+        h.style.top=top+'%';
+        h.style.transformOrigin='center';
+        h.style.opacity=(0.6+Math.random()*0.4);
+        h.style.width=(12*scale)+'px';
+        h.style.height=(12*scale)+'px';
+        h.style.animation=`floatUp ${dur}s linear ${-Math.random()*dur}s infinite`;
+        el.hearts.appendChild(h);
+      }
+    }
+
+    const css = document.createElement('style');
+    css.textContent = `@keyframes floatUp{0%{transform:translateY(0) rotate(0) scale(1);opacity:0}10%{opacity:1}100%{transform:translateY(-320px) rotate(20deg) scale(1.05);opacity:0}}`;
+    document.head.appendChild(css);
+    makeHearts(18);
+
+    // ====== TIMER LOGIC (cálculo de anos/meses com precisão) ======
+    const startDate = new Date(START_ISO);
+
+    function diffDetailed(from, to){
+      let totalMonths = (to.getFullYear()-from.getFullYear())*12 + (to.getMonth()-from.getMonth());
+      if(to.getDate() < from.getDate()) totalMonths -= 1;
+      const years = Math.floor(totalMonths/12);
+      const months = totalMonths % 12;
+
+      const interim = new Date(from.getTime());
+      interim.setFullYear(interim.getFullYear() + years);
+      interim.setMonth(interim.getMonth() + months);
+
+      let remainderMs = to - interim;
+      if(remainderMs < 0){ remainderMs = 0; }
+
+      const totalDays = Math.floor((to - from) / (1000*60*60*24));
+
+      const days = Math.floor(remainderMs / (1000*60*60*24));
+      remainderMs -= days * (1000*60*60*24);
+
+      const weeks = Math.floor(days/7);
+      const daysRem = days % 7;
+
+      // aqui corrigido para funcionar como relógio
+      const hours = Math.floor(remainderMs / (1000*60*60));
+      remainderMs -= hours * (1000*60*60);
+
+      const minutes = Math.floor(remainderMs / (1000*60));
+      remainderMs -= minutes * (1000*60);
+
+      const seconds = Math.floor(remainderMs / 1000);
+
+      return {years, months, weeks, days: daysRem, hours, minutes, seconds, totalDays};
+    }
+
+    function pad(n){return String(n).padStart(2,'0')}
+
+    function tick(){
+      const now = new Date();
+      const d = diffDetailed(startDate, now);
+      el.years.textContent = d.years;
+      el.months.textContent = d.months;
+      el.weeks.textContent = d.weeks;
+      el.days.textContent = d.days;
+      el.hours.textContent = pad(d.hours);
+      el.minutes.textContent = pad(d.minutes);
+      el.seconds.textContent = pad(d.seconds);
+      el.totalDays.textContent = d.totalDays;
+    }
+
+    tick();
+    setInterval(tick, 1000);
+
+    // ====== PHRASES ROTATION ======
+    let idx = 0;
+    function showPhrase(i){
+      el.phrase.textContent = PHRASES[i%PHRASES.length];
+    }
+    showPhrase(0);
+    setInterval(()=>{ idx++; showPhrase(idx); }, PHRASE_INTERVAL);
+
+    // ====== CONTROLS ======
+    el.copyBtn.addEventListener('click', ()=>{
+      const text = el.phrase.textContent + ' — Nosso tempo: ' + el.years.textContent + ' anos, ' + el.months.textContent + ' meses';
+      navigator.clipboard?.writeText(text).then(()=>{
+        el.copyBtn.textContent = 'Copiado!';
+        setTimeout(()=> el.copyBtn.textContent = 'Copiar frase',1200);
+      }).catch(()=>{
+        alert('Não foi possível copiar — selecione e copie manualmente');
+      });
+    });
+
+    el.editPhrases.addEventListener('click', ()=>{
+      const custom = prompt('Edite as frases (separe por barra "|" ). Exemplo: Te amo|Você é tudo pra mim');
+      if(custom!==null){
+        const arr = custom.split('|').map(s=>s.trim()).filter(Boolean);
+        if(arr.length>0){
+          PHRASES.length = 0; arr.forEach(x=>PHRASES.push(x)); idx=0; showPhrase(0);
+          alert('Frases atualizadas com sucesso!');
+        } else {
+          alert('Nenhuma frase válida encontrada.');
+        }
+      }
+    });
+
+    setInterval(()=> makeHearts(12 + Math.floor(Math.random()*10)), 7000);
+  </script>
+</body>
+</html>
